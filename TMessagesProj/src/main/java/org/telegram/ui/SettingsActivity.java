@@ -812,7 +812,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(SettingCell.Factory.of(410, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom,
-            R.drawable.settings_devices, getString(R.string.DevgramLab), getString(R.string.DevgramLabDescription)));
+            R.drawable.settings_devices, getString(R.string.StudioGramLab), getString(R.string.StudioGramLabDescription)));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
@@ -933,7 +933,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 410:
                 if (getParentActivity() != null) {
-                    getParentActivity().startActivity(new android.content.Intent(getParentActivity(), DevgramLabActivity.class));
+                    getParentActivity().startActivity(new android.content.Intent(getParentActivity(), StudioGramLabActivity.class));
                 }
                 break;
             case 1:

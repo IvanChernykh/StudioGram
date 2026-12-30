@@ -5,7 +5,7 @@
     <path android:fillColor="#151823"
         android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
     <path android:fillColor="#F4F6FC"
-        android:pathData="M30,33 H47 C60,33 68,42 68,54 C68,66 60,75 47,75 H30 Z M39,42 V66 H47 C54,66 59,61 59,54 C59,47 54,42 47,42 Z"
+        android:pathData="M62,42 H45 C41,42 39,44 39,47 C39,50 41,51 44,51 H52 C61,51 66,56 66,63 C66,70 60,75 52,75 H31 V66 H51 C55,66 57,65 57,62 C57,59 55,58 51,58 H44 C35,58 30,54 30,47 C30,39 36,33 45,33 H62 Z"
         android:fillType="evenOdd" />
     <path android:strokeColor="#A6BCFF" android:strokeWidth="6" android:strokeLineCap="round"
         android:strokeLineJoin="round" android:pathData="M71,46 L80,54 L71,62" />

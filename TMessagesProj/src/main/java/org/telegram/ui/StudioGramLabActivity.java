@@ -24,7 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-public class DevgramLabActivity extends Activity {
+public class StudioGramLabActivity extends Activity {
     private int background, panel, line, ink, muted, accent, onAccent;
     private LinearLayout content;
     private boolean russian;
@@ -47,7 +47,7 @@ public class DevgramLabActivity extends Activity {
     }
 
     private void showHome() {
-        frame("home", "Devgram", false);
+        frame("home", "StudioGram", false);
         TextView heading = text(t("Инструменты", "Developer tools"), 30, ink, true);
         add(heading, 8, 24);
         row(t("Мини-приложения", "Mini Apps"), t("Собрать ссылку и открыть", "Build and open a test link"), this::showMiniApp);
@@ -68,7 +68,7 @@ public class DevgramLabActivity extends Activity {
             startDraft = value(start);
             clearKeyboard();
         };
-        button(t("Открыть в Devgram", "Open in Devgram"), true, () -> {
+        button(t("Открыть в StudioGram", "Open in StudioGram"), true, () -> {
             save.run();
             String link = miniLink(bot, app, start);
             if (link != null) openTelegram(link);
@@ -78,14 +78,14 @@ public class DevgramLabActivity extends Activity {
             String link = miniLink(bot, app, start);
             if (link != null) {
                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                clipboard.setPrimaryClip(ClipData.newPlainText("Devgram Mini App", link));
+                clipboard.setPrimaryClip(ClipData.newPlainText("StudioGram Mini App", link));
             }
         });
     }
 
     private String miniLink(EditText bot, EditText app, EditText start) {
         try {
-            return DevgramLinks.miniApp(value(bot), value(app), value(start));
+            return StudioGramLinks.miniApp(value(bot), value(app), value(start));
         } catch (IllegalArgumentException error) {
             switch (error.getMessage()) {
                 case "bot":
@@ -108,7 +108,7 @@ public class DevgramLabActivity extends Activity {
             botDraft = value(bot);
             try {
                 clearKeyboard();
-                openTelegram(DevgramLinks.bot(botDraft));
+                openTelegram(StudioGramLinks.bot(botDraft));
             } catch (IllegalArgumentException error) {
                 bot.setError(t("Введите имя бота", "Enter a bot username"));
             }
@@ -131,17 +131,17 @@ public class DevgramLabActivity extends Activity {
     private void showMcp() {
         frame("mcp", "MCP", true);
         TextView note = text(t(
-                "Запустите сервер Devgram на компьютере с Android Platform Tools. Он проверяет подключённое устройство, открывает мини-приложения тестовых ботов и читает их статус.",
-                "Run the Devgram server on the computer with Android Platform Tools. It checks the connected device, opens Mini Apps for test bots and reads their status."),
+                "Запустите сервер StudioGram на компьютере с Android Platform Tools. Он проверяет подключённое устройство, открывает мини-приложения тестовых ботов и читает их статус.",
+                "Run the StudioGram server on the computer with Android Platform Tools. It checks the connected device, opens Mini Apps for test bots and reads their status."),
                 16, muted, false);
         note.setLineSpacing(dp(4), 1);
         add(note, 8, 18);
         button(t("Инструкция на GitHub", "Open GitHub guide"), false, () -> {
-            Intent guide = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/IvanChernykh/Devgram#инструменты-на-компьютере"));
+            Intent guide = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/IvanChernykh/StudioGram#mcp-tools"));
             try {
                 startActivity(guide);
             } catch (android.content.ActivityNotFoundException ignored) {
-                footer("github.com/IvanChernykh/Devgram");
+                footer("github.com/IvanChernykh/StudioGram");
             }
         });
     }

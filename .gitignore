@@ -15,8 +15,8 @@ TMessagesProj_AppStandalone/afat/
 TMessagesProj_AppHuawei/afat/
 TMessagesProj/jni/ffmpeg/build_android
 
-# Devgram per-machine build inputs
-/Tools/devgram-mcp/node_modules/
+# StudioGram per-machine build inputs
+/Tools/studiogram-mcp/node_modules/
 /TMessagesProj_AppStandalone/src/standalone/google-services.json
-/.devgram/
+/.studiogram/
 /buildSrc/.kotlin/

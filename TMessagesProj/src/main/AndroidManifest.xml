@@ -120,9 +120,9 @@
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
         <activity
-            android:name="org.telegram.ui.DevgramLabActivity"
+            android:name="org.telegram.ui.StudioGramLabActivity"
             android:exported="true"
-            android:label="@string/DevgramLab"
+            android:label="@string/StudioGramLab"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 

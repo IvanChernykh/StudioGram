@@ -28,7 +28,7 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = "dev.devgram.android"
+    defaultConfig.applicationId = "dev.studiogram.android"
 
 
     lint {
@@ -49,11 +49,11 @@ android {
 
     signingConfigs {
         release {
-            def keyFile = providers.environmentVariable('DEVGRAM_SIGNING_FILE').orNull
+            def keyFile = providers.environmentVariable('STUDIOGRAM_SIGNING_FILE').orNull
             if (keyFile != null) {
                 storeFile file(keyFile)
-                storePassword providers.environmentVariable('DEVGRAM_SIGNING_PASSWORD').get()
-                keyAlias 'devgram'
+                storePassword providers.environmentVariable('STUDIOGRAM_SIGNING_PASSWORD').get()
+                keyAlias 'studiogram'
                 keyPassword storePassword
             }
         }
@@ -100,7 +100,7 @@ android {
     productFlavors {
         afat {
             ndk {
-                def onlyAbi = providers.environmentVariable('DEVGRAM_ANDROID_ABI').orNull
+                def onlyAbi = providers.environmentVariable('STUDIOGRAM_ANDROID_ABI').orNull
                 def supported = ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
                 if (onlyAbi != null && !supported.contains(onlyAbi)) throw new GradleException('Unsupported Android ABI')
                 abiFilters.addAll(onlyAbi == null ? supported : [onlyAbi])

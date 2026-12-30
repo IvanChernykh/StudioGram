@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="DevgramAppName" translatable="false">Devgram</string>
-    <string name="DevgramLab">Devgram Lab</string>
-    <string name="DevgramLabDescription">Mini Apps, bots and MCP</string>
-</resources>

@@ -31,10 +31,10 @@ test("bot status omits webhook endpoint details and never echoes provider errors
   await assert.rejects(inspectBot("invalid", request), /Configure the token/);
 });
 
-test("an E2E marker only matches inside the Devgram WebView", () => {
-  const marker = '<node package="dev.devgram.android" class="android.view.View" content-desc="QA ready"/>';
+test("an E2E marker only matches inside the StudioGram WebView", () => {
+  const marker = '<node package="dev.studiogram.android" class="android.view.View" content-desc="QA ready"/>';
   assert.equal(miniAppHasMarker(marker, "QA ready"), false);
   assert.equal(miniAppHasMarker('<node class="android.webkit.WebView" package="com.android.chrome">' + marker + '</node>', "QA ready"), false);
-  assert.equal(miniAppHasMarker('<node class="android.webkit.WebView" package="dev.devgram.android">' + marker + '</node>', "QA ready"), true);
-  assert.equal(miniAppHasMarker('<node class="android.webkit.WebView" package="dev.devgram.android"></node>' + marker, "QA ready"), false);
+  assert.equal(miniAppHasMarker('<node class="android.webkit.WebView" package="dev.studiogram.android">' + marker + '</node>', "QA ready"), true);
+  assert.equal(miniAppHasMarker('<node class="android.webkit.WebView" package="dev.studiogram.android"></node>' + marker, "QA ready"), false);
 });

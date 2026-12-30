@@ -1,59 +1,75 @@
-# Devgram
+# StudioGram
 
-Devgram — специализированный клиент Telegram для разработки и отладки ботов и мини-приложений. В Android-клиенте доступны вход и чаты Telegram, а в **Настройки → Инструменты Devgram** находится рабочий раздел для разработчика.
+StudioGram is an Android Telegram client for developers who build and test bots and Mini Apps. Use it alongside your regular messenger to launch Mini Apps, manage bots through BotFather, and run repeatable checks on an Android device.
 
-- **Мини-приложения** — собрать ссылку из имени бота, короткого имени приложения и параметра запуска. Открыть её в клиенте или скопировать.
-- **Боты** — открыть чат с ботом по его имени. Команды управления открываются как черновики в официальном чате BotFather. Отправьте выбранную команду в чате.
-- **MCP** — проверить Android-устройство и установленный клиент, открыть Devgram Lab, запустить Mini App тестового бота и проверить статус Bot API.
+## What you can do
 
-Devgram использует Telegram API и основан на [Telegram Android](https://github.com/TelegramMessenger/Telegram-Android). Базовый протокол и интерфейс чатов сохраняются из этого проекта. [TDLib](https://core.telegram.org/tdlib) входит в дерево зависимостей Telegram Android. [Условия Telegram API](https://core.telegram.org/api/terms).
+- Open **Settings → StudioGram Lab** to build, copy, or open a direct Mini App link with an optional launch parameter.
+- Open a bot by username. BotFather shortcuts for `/mybots`, `/newbot`, and `/myapps` prepare a draft in the official BotFather chat for you to review and send.
+- Use the local MCP server to check a connected device, launch an approved test Mini App, verify a visible marker in its WebView, or inspect a test bot's webhook status.
 
-## Установка
+StudioGram is an unofficial fork of [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android). Telegram accounts and chats use the upstream client implementation. [Telegram API terms](https://core.telegram.org/api/terms).
 
-APK публикуются в [GitHub Releases](https://github.com/IvanChernykh/Devgram/releases). Пакет приложения — `dev.devgram.android`. Его можно устанавливать рядом с официальным клиентом.
+## Install on Android
 
-## Сборка
+Get the APK for your device from [GitHub Releases](https://github.com/IvanChernykh/StudioGram/releases). The ARM64 APK supports `arm64-v8a` devices. StudioGram uses the application ID `dev.studiogram.android` and can be installed alongside Telegram.
 
-Для сборки нужны JDK 21, Android SDK Platform 36, Build Tools 36.0.0, NDK 27.2.12479018 и CMake 3.22.1. Gradle использует версию из wrapper. Получите все зависимости на зафиксированных коммитах.
+## Build from source
+
+Install JDK 21, Android SDK Platform 36, Build Tools 36.0.0, NDK 27.2.12479018, and CMake 3.22.1. Gradle uses the version pinned in the wrapper.
 
 ```sh
-git clone --recurse-submodules https://github.com/IvanChernykh/Devgram.git
-cd Devgram
+git clone --recurse-submodules https://github.com/IvanChernykh/StudioGram.git
+cd StudioGram
+```
+
+For a reproducible release build, check out the release tag and update the submodules to its recorded revisions.
+
+```sh
+git checkout v0.1.0
 git submodule update --init --recursive
 ```
 
-Укажите `ANDROID_HOME` или путь `sdk.dir` в локальном `local.properties`. Перед сборкой, предназначенной для входа в Telegram, настройте `DEVGRAM_API_ID` и `DEVGRAM_API_HASH` для своего приложения. Публикуемый APK следует подписывать отдельным ключом приложения Devgram.
+Set `ANDROID_HOME` or put `sdk.dir` in your local `local.properties`. To sign in to Telegram with your build, create an app at [my.telegram.org](https://my.telegram.org/apps) and set `STUDIOGRAM_API_ID` and `STUDIOGRAM_API_HASH` in your build environment. Keep app configuration and signing material out of Git.
 
 ```sh
 ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone
 ```
 
-На Windows вместо `./gradlew` можно запустить `java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain` с той же задачей. Для подписи задайте `DEVGRAM_SIGNING_FILE` и `DEVGRAM_SIGNING_PASSWORD`. Псевдоним в хранилище — `devgram`. `DEVGRAM_ANDROID_ABI` позволяет собрать APK для одной архитектуры. Поддерживаются `arm64-v8a`, `armeabi-v7a`, `x86` и `x86_64`. Для FCM сборка использует собственный `TMessagesProj_AppStandalone/src/standalone/google-services.json`, если он предоставлен.
+On Windows, run the same task with the Gradle wrapper JAR.
 
-## Инструменты на компьютере
+```powershell
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :TMessagesProj_AppStandalone:assembleAfatStandalone
+```
 
-Нужны Node.js 22 или новее и Android Platform Tools. Подключите устройство через USB или беспроводную отладку. Если устройств несколько, задайте `DEVGRAM_DEVICE`. Путь к ADB можно указать в `DEVGRAM_ADB`.
+To sign the APK with your release keystore, set `STUDIOGRAM_SIGNING_FILE` and `STUDIOGRAM_SIGNING_PASSWORD`. Use the key alias `studiogram`. Set `STUDIOGRAM_ANDROID_ABI` to build for a single architecture. Supported values are `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`. To configure Firebase Cloud Messaging, place your own project configuration at `TMessagesProj_AppStandalone/src/standalone/google-services.json`.
+
+## MCP tools
+
+Install Node.js 22 or later and Android Platform Tools. Connect your device over USB or wireless debugging. Set `STUDIOGRAM_DEVICE` to the device serial when multiple devices are connected. Set `STUDIOGRAM_ADB` if `adb` is outside your executable search path.
 
 ```sh
-cd Tools/devgram-mcp
+cd Tools/studiogram-mcp
 npm ci
 npm test
 npm run smoke
 ```
 
-Для запуска MCP по stdio настройте команду `node` с абсолютным путём к `Tools/devgram-mcp/server.mjs` в вашем MCP-клиенте.
+The smoke check opens StudioGram Lab on a device with the APK installed. In your MCP client, register `node` as a stdio command and pass the absolute path to `Tools/studiogram-mcp/server.mjs` as its argument.
 
-| Инструмент | Действие |
+| Tool | What it checks |
 | --- | --- |
-| `devgram_devices` | Показывает устройства и состояние подключения |
-| `devgram_installation` | Проверяет наличие APK Devgram |
-| `devgram_open_lab` | Открывает экран инструментов |
-| `devgram_open_mini_app` | Открывает ссылку Mini App через клиент |
-| `devgram_verify_mini_app` | Проверяет появление доступного текстового маркера внутри WebView тестового Mini App |
-| `devgram_bot_status` | Показывает имя бота, наличие вебхука и ожидающие обновления |
+| `studiogram_devices` | Android devices and connection states |
+| `studiogram_installation` | Whether StudioGram is installed on the selected device |
+| `studiogram_open_lab` | Whether Android opens StudioGram Lab |
+| `studiogram_open_mini_app` | Whether Android accepts the launch of an approved test Mini App |
+| `studiogram_verify_mini_app` | Whether an expected accessible text marker appears in the Mini App WebView |
+| `studiogram_bot_status` | The test bot's username, webhook configuration status, and pending update count |
 
-`DEVGRAM_TEST_BOTS` — список имён собственных тестовых ботов через запятую. `DEVGRAM_BOT_TOKEN` передаётся серверу MCP через его окружение. Диагностика использует `getMe` и `getWebhookInfo` и возвращает состояние без адреса вебхука. Открытие ссылки проверяет, что Android принял запуск. Для проверки WebView требуется авторизация в Devgram и тестовый бот. Поместите в тестовую страницу доступный текстовый маркер, например `QA ready`, и передайте его в `devgram_verify_mini_app`. Инструмент вернёт результат проверки.
+Set `STUDIOGRAM_TEST_BOTS` to a comma-separated list of test bot usernames you control. Sign in to StudioGram before verifying a Telegram Mini App. Add an accessible text marker such as `QA ready` to your test page and pass it to `studiogram_verify_mini_app`.
 
-## Лицензия
+For Bot API diagnostics, pass the test bot token through the MCP server's environment as `STUDIOGRAM_BOT_TOKEN`. The server calls `getMe` and `getWebhookInfo` and returns status without revealing the token or webhook URL.
 
-Код распространяется под [GNU General Public License v2.0](LICENSE). Авторские уведомления и лицензии исходного проекта и его зависимостей сохраняются.
+## License
+
+StudioGram is distributed under the [GNU General Public License v2.0](LICENSE). Upstream copyright notices and dependency licenses apply.

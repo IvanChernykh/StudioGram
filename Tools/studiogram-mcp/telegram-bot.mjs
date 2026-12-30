@@ -1,7 +1,7 @@
 const tokenPattern = /^\d{6,16}:[a-zA-Z0-9_-]{30,100}$/;
 
 export async function inspectBot(token, request = fetch) {
-  if (!tokenPattern.test(token ?? "")) throw new Error("Configure the token of your test bot in DEVGRAM_BOT_TOKEN.");
+  if (!tokenPattern.test(token ?? "")) throw new Error("Configure the token of your test bot in STUDIOGRAM_BOT_TOKEN.");
   async function get(method) {
     let reply, body;
     try {

@@ -3,7 +3,7 @@ package org.telegram.ui;
 import java.util.regex.Pattern;
 
 public final class DevgramLinks {
-    private static final Pattern BOT = Pattern.compile("[a-z][a-z0-9_]{3,30}bot", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BOT = Pattern.compile("[a-z][a-z0-9_]{1,28}bot", Pattern.CASE_INSENSITIVE);
     private static final Pattern APP = Pattern.compile("[a-z][a-z0-9_]{2,29}", Pattern.CASE_INSENSITIVE);
     private static final Pattern START = Pattern.compile("[A-Za-z0-9_-]{0,512}");
 

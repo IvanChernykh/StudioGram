@@ -5,7 +5,7 @@ const exec = promisify(execFile);
 const packageName = "dev.devgram.android";
 const launcher = packageName + "/org.telegram.ui.LaunchActivity";
 const lab = packageName + "/org.telegram.ui.DevgramLabActivity";
-const botPattern = /^[a-z][a-z0-9_]{3,30}bot$/i;
+const botPattern = /^[a-z][a-z0-9_]{1,28}bot$/i;
 const appPattern = /^[a-z][a-z0-9_]{2,29}$/i;
 
 export function miniAppLink(bot, app, start = "", allowedBots = "") {

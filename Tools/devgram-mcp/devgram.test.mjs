@@ -5,6 +5,7 @@ import { inspectBot } from "./telegram-bot.mjs";
 
 test("direct links are limited to configured test bots and canonical Telegram URL syntax", () => {
   assert.equal(miniAppLink("@Example_Bot", "TestApp", "a_b-1", " example_bot "), "https://t.me/example_bot/TestApp?startapp=a_b-1");
+  assert.equal(miniAppLink("a_bot", "app", "", "a_bot"), "https://t.me/a_bot/app");
   for (const [bot, app, start] of [
     ["ForbiddenBot","TestApp",""], ["Example_Bot","TestApp/x",""], ["Example_Bot","TestApp","a&evil=1"],
     ["Example_Bot;ls","TestApp",""], ["Example_Bot","TestApp","a".repeat(513)],

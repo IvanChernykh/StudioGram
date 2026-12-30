@@ -128,6 +128,15 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
 
+def devgramApiId = providers.environmentVariable('DEVGRAM_API_ID').orElse('0').get()
+def devgramApiHash = providers.environmentVariable('DEVGRAM_API_HASH').orElse('').get()
+if (!(devgramApiId ==~ /[0-9]{1,9}/) || !(devgramApiHash ==~ /(?:[a-fA-F0-9]{32})?/)) {
+    throw new GradleException('Invalid Devgram API configuration')
+}
+if ((devgramApiId == '0') != devgramApiHash.isEmpty()) {
+    throw new GradleException('Set both Devgram API credentials')
+}
+
 android {
     compileSdk 36
     buildToolsVersion '36.0.0'
@@ -159,6 +168,8 @@ android {
 
     defaultConfig {
         minSdk 23
+        buildConfigField "int", "DEVGRAM_API_ID", devgramApiId
+        buildConfigField "String", "DEVGRAM_API_HASH", groovy.json.JsonOutput.toJson(devgramApiHash)
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 

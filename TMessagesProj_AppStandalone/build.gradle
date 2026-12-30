@@ -28,7 +28,7 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.applicationId = "dev.devgram.android"
 
 
     lint {
@@ -48,18 +48,14 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
-        }
-
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            def keyFile = providers.environmentVariable('DEVGRAM_SIGNING_FILE').orNull
+            if (keyFile != null) {
+                storeFile file(keyFile)
+                storePassword providers.environmentVariable('DEVGRAM_SIGNING_PASSWORD').get()
+                keyAlias 'devgram'
+                keyPassword storePassword
+            }
         }
     }
 
@@ -73,8 +69,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.debug
-            applicationIdSuffix ".web"
+            if (signingConfigs.release.storeFile != null) signingConfig signingConfigs.release
             minifyEnabled false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
@@ -85,7 +80,6 @@ android {
             debuggable false
             jniDebuggable false
             signingConfig signingConfigs.release
-            applicationIdSuffix ".web"
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
@@ -106,7 +100,10 @@ android {
     productFlavors {
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                def onlyAbi = providers.environmentVariable('DEVGRAM_ANDROID_ABI').orNull
+                def supported = ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
+                if (onlyAbi != null && !supported.contains(onlyAbi)) throw new GradleException('Unsupported Android ABI')
+                abiFilters.addAll(onlyAbi == null ? supported : [onlyAbi])
             }
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
@@ -114,12 +111,12 @@ android {
         }
     }
 
-    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+    defaultConfig.versionCode = 1
 
     defaultConfig {
         minSdk 23
         targetSdk 36
-        versionName APP_VERSION_NAME
+        versionName "0.1.0"
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true
@@ -150,4 +147,7 @@ telegramApp {
     apkName = "app.apk"
 }
 
-apply plugin: 'com.google.gms.google-services'
+def firebaseConfiguration = file('src/standalone/google-services.json')
+if (firebaseConfiguration.isFile()) {
+    apply plugin: 'com.google.gms.google-services'
+}

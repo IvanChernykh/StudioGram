@@ -1,0 +1,296 @@
+package org.telegram.ui;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+public class DevgramLabActivity extends Activity {
+    private int background, panel, line, ink, muted, accent, onAccent;
+    private LinearLayout content;
+    private boolean russian;
+    private String screen = "home", botDraft = "", appDraft = "", startDraft = "";
+
+    @Override
+    public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        final var config = getResources().getConfiguration();
+        russian = "ru".equals((Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? config.getLocales().get(0) : config.locale).getLanguage());
+        boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        background = dark ? 0xff0f1116 : 0xfff6f7fa;
+        panel = dark ? 0xff191c25 : Color.WHITE;
+        line = dark ? 0xff2b3140 : 0xffdce0e8;
+        ink = dark ? 0xfff1f3f8 : 0xff171b25;
+        muted = dark ? 0xffa4aec0 : 0xff555f71;
+        accent = dark ? 0xffa6bcff : 0xff2849bd;
+        onAccent = dark ? 0xff0c173c : Color.WHITE;
+        showHome();
+    }
+
+    private void showHome() {
+        frame("home", "Devgram", false);
+        TextView heading = text(t("Инструменты", "Developer tools"), 30, ink, true);
+        add(heading, 8, 24);
+        row(t("Мини-приложения", "Mini Apps"), t("Собрать ссылку и открыть", "Build and open a test link"), this::showMiniApp);
+        row(t("Боты", "Bots"), t("Открыть чат по имени бота", "Open a bot by username"), this::showBot);
+        row("BotFather", t("Создать и настроить бота", "Create and configure bots"), () -> openTelegram("https://t.me/BotFather"));
+        row("MCP", t("Подключить ADB и диагностику бота", "Connect ADB and bot diagnostics"), this::showMcp);
+        footer(t("Клиент использует Telegram API.", "This client uses the Telegram API."));
+    }
+
+    private void showMiniApp() {
+        frame("mini", t("Мини-приложения", "Mini Apps"), true);
+        EditText bot = field(t("Имя бота", "Bot username"), "@example_bot", botDraft, 33);
+        EditText app = field(t("Короткое имя приложения", "App short name"), "example_app", appDraft, 30);
+        EditText start = field(t("Параметр запуска", "Start parameter"), t("Необязательно", "Optional"), startDraft, 512);
+        Runnable save = () -> {
+            botDraft = value(bot);
+            appDraft = value(app);
+            startDraft = value(start);
+            clearKeyboard();
+        };
+        button(t("Открыть в Devgram", "Open in Devgram"), true, () -> {
+            save.run();
+            String link = miniLink(bot, app, start);
+            if (link != null) openTelegram(link);
+        });
+        button(t("Скопировать ссылку", "Copy link"), false, () -> {
+            save.run();
+            String link = miniLink(bot, app, start);
+            if (link != null) {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("Devgram Mini App", link));
+            }
+        });
+    }
+
+    private String miniLink(EditText bot, EditText app, EditText start) {
+        try {
+            return DevgramLinks.miniApp(value(bot), value(app), value(start));
+        } catch (IllegalArgumentException error) {
+            switch (error.getMessage()) {
+                case "bot":
+                    bot.setError(t("Введите имя бота", "Enter a bot username"));
+                    break;
+                case "app":
+                    app.setError(t("Проверьте короткое имя в BotFather", "Check the short name in BotFather"));
+                    break;
+                default:
+                    start.setError(t("Допустимы латиница, цифры, дефис и подчёркивание", "Use letters, numbers, hyphens and underscores"));
+            }
+            return null;
+        }
+    }
+
+    private void showBot() {
+        frame("bot", t("Боты", "Bots"), true);
+        EditText bot = field(t("Имя бота", "Bot username"), "@example_bot", botDraft, 33);
+        button(t("Открыть чат", "Open chat"), true, () -> {
+            botDraft = value(bot);
+            try {
+                clearKeyboard();
+                openTelegram(DevgramLinks.bot(botDraft));
+            } catch (IllegalArgumentException error) {
+                bot.setError(t("Введите имя бота", "Enter a bot username"));
+            }
+        });
+        button(t("Открыть BotFather", "Open BotFather"), false, () -> openTelegram("https://t.me/BotFather"));
+    }
+
+    private void showMcp() {
+        frame("mcp", "MCP", true);
+        TextView note = text(t(
+                "Запустите сервер Devgram на компьютере с Android Platform Tools. Он проверяет подключённое устройство, открывает мини-приложения тестовых ботов и читает их статус.",
+                "Run the Devgram server on the computer with Android Platform Tools. It checks the connected device, opens Mini Apps for test bots and reads their status."),
+                16, muted, false);
+        note.setLineSpacing(dp(4), 1);
+        add(note, 8, 18);
+        button(t("Инструкция на GitHub", "Open GitHub guide"), false, () -> {
+            Intent guide = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/IvanChernykh/Devgram#инструменты-на-компьютере"));
+            try {
+                startActivity(guide);
+            } catch (android.content.ActivityNotFoundException ignored) {
+                footer("github.com/IvanChernykh/Devgram");
+            }
+        });
+    }
+
+    private void openTelegram(String link) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link));
+        intent.setClass(this, LaunchActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(intent);
+    }
+
+    private void frame(String next, String title, boolean back) {
+        screen = next;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(background);
+        content = new LinearLayout(this);
+        content.setFocusableInTouchMode(true);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(12), dp(20), dp(28));
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                var system = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                var keyboard = insets.getInsets(WindowInsets.Type.ime());
+                view.setPadding(dp(20) + system.left, dp(12) + system.top, dp(20) + system.right, dp(28) + Math.max(system.bottom, keyboard.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        } else {
+            scroll.setFitsSystemWindows(true);
+        }
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        if (back) {
+            TextView arrow = text("‹", 29, ink, false);
+            arrow.setContentDescription(t("Назад", "Back"));
+            arrow.setGravity(Gravity.CENTER);
+            arrow.setBackground(surface(panel, line, 22));
+            arrow.setOnClickListener(v -> showHome());
+            bar.addView(arrow, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        }
+        TextView name = text(title, back ? 23 : 21, ink, true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) name.setAccessibilityHeading(true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1);
+        nameParams.setMarginStart(back ? dp(13) : 0);
+        bar.addView(name, nameParams);
+        add(bar, 0, back ? 19 : 12);
+        setContentView(scroll);
+        content.requestFocus();
+    }
+
+    private void row(String name, String caption, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(15), dp(12), dp(13), dp(12));
+        row.setMinimumHeight(dp(75));
+        row.setBackground(surface(panel, line, 19));
+        row.setFocusable(true);
+        row.setContentDescription(name + ". " + caption);
+        row.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            action.run();
+        });
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(name, 16, ink, true);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        labels.addView(title);
+        TextView subtitle = text(caption, 13, muted, false);
+        subtitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        subtitle.setPadding(0, dp(4), 0, 0);
+        labels.addView(subtitle);
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView chevron = text("›", 23, accent, false);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(chevron);
+        add(row, 0, 8);
+    }
+
+    private EditText field(String label, String hint, String initial, int maxLength) {
+        TextView labelView = text(label, 13, muted, true);
+        add(labelView, 5, 6);
+        EditText edit = new EditText(this);
+        edit.setId(View.generateViewId());
+        labelView.setLabelFor(edit.getId());
+        edit.setTextColor(ink);
+        edit.setHintTextColor(muted);
+        edit.setTextSize(16);
+        edit.setSingleLine(true);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        edit.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLength) });
+        edit.setHint(hint);
+        edit.setText(initial);
+        edit.setPadding(dp(13), 0, dp(13), 0);
+        edit.setMinHeight(dp(52));
+        edit.setBackground(surface(panel, line, 13));
+        add(edit, 0, 12);
+        return edit;
+    }
+
+    private void button(String label, boolean primary, Runnable action) {
+        TextView button = text(label, 15, primary ? onAccent : ink, true);
+        button.setGravity(Gravity.CENTER);
+        button.setMinimumHeight(dp(49));
+        button.setPadding(dp(12), dp(8), dp(12), dp(8));
+        button.setBackground(surface(primary ? accent : panel, primary ? accent : line, 14));
+        button.setFocusable(true);
+        button.setOnClickListener(v -> action.run());
+        add(button, 4, 6);
+    }
+
+    private void footer(String caption) {
+        add(text(caption, 12, muted, false), 12, 0);
+    }
+
+    private void add(View view, int top, int bottom) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(top), 0, dp(bottom));
+        content.addView(view, lp);
+    }
+
+    private TextView text(String value, int sp, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(sp);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return view;
+    }
+
+    private GradientDrawable surface(int fill, int edge, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(radius));
+        shape.setStroke(dp(1), edge);
+        return shape;
+    }
+
+    private void clearKeyboard() {
+        View focused = getCurrentFocus();
+        if (focused == null) return;
+        ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focused.getWindowToken(), 0);
+        focused.clearFocus();
+    }
+
+    private String value(EditText input) {
+        return input.getText().toString();
+    }
+
+    private String t(String ru, String en) {
+        return russian ? ru : en;
+    }
+
+    private int dp(int px) {
+        return Math.round(px * getResources().getDisplayMetrics().density);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        if (!"home".equals(screen)) showHome();
+        else super.onBackPressed();
+    }
+}

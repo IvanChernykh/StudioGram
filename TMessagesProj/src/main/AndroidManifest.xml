@@ -119,6 +119,13 @@
 
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
+        <activity
+            android:name="org.telegram.ui.DevgramLabActivity"
+            android:exported="true"
+            android:label="@string/DevgramLab"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity-alias
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"

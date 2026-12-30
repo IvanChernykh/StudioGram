@@ -19,3 +19,4 @@ TMessagesProj/jni/ffmpeg/build_android
 /Tools/devgram-mcp/node_modules/
 /TMessagesProj_AppStandalone/src/standalone/google-services.json
 /.devgram/
+/buildSrc/.kotlin/

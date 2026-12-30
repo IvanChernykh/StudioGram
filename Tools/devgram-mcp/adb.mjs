@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { setTimeout as pause } from "node:timers/promises";
 import { promisify } from "node:util";
 
 const exec = promisify(execFile);
@@ -23,10 +25,10 @@ export function connectedDevices(output) {
   });
 }
 
-async function adb(args) {
+async function adb(args, maxBuffer = 128 * 1024) {
   try {
     const command = process.env.DEVGRAM_ADB || "adb";
-    return (await exec(command, args, { timeout: 12_000, maxBuffer: 128 * 1024, windowsHide: true })).stdout;
+    return (await exec(command, args, { timeout: 12_000, maxBuffer, windowsHide: true })).stdout;
   } catch {
     throw new Error("ADB did not complete the command. Check the connection and Android platform tools.");
   }
@@ -66,4 +68,47 @@ export async function dispatchMiniApp({ bot, app, start }) {
   const url = miniAppLink(bot, app, start, process.env.DEVGRAM_TEST_BOTS);
   const result = await launch(launcher, ["-a", "android.intent.action.VIEW", "-d", url]);
   return { ...result, bot: bot.toLowerCase(), app };
+}
+
+
+export function miniAppHasMarker(xml, marker) {
+  // Only inspect text and content descriptions authored in a Devgram WebView.
+  // Never send the UI dump or other visible strings to the MCP client.
+  const unescapeXml = value => value.replace(/&(?:amp|lt|gt|quot|apos);/g, code =>
+    ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" })[code]);
+  const stack = [];
+  for (const tag of xml.matchAll(/<node\b[^>]*>|<\/node>/g)) {
+    const node = tag[0];
+    if (node === "</node>") {
+      stack.pop();
+      continue;
+    }
+    const attr = name => new RegExp('(?:^|\\s)' + name + '="([^"]*)"').exec(node)?.[1] ?? "";
+    const webView = Boolean(stack.at(-1)) || attr("class") === "android.webkit.WebView" && attr("package") === packageName;
+    if (webView && attr("package") === packageName && [attr("text"), attr("content-desc")].some(value => unescapeXml(value) === marker)) {
+      return true;
+    }
+    if (!node.endsWith("/>")) stack.push(webView);
+  }
+  return false;
+}
+
+export async function verifyMiniApp(input) {
+  if (!/^[\p{L}\p{N} .:_-]{2,80}$/u.test(input.marker)) throw new Error("Use a short accessibility marker from the test Mini App.");
+  const { serial, bot, app } = await dispatchMiniApp(input);
+  const remote = "/data/local/tmp/devgram-miniapp-" + randomUUID() + ".xml";
+  try {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const tasks = await adb(["-s", serial, "shell", "dumpsys", "activity", "activities"]);
+      const foreground = tasks.split(/\r?\n/).find(line => /(?:topResumedActivity|mResumedActivity)/.test(line));
+      if (!foreground?.includes(packageName + "/org.telegram.ui.LaunchActivity")) break;
+      await adb(["-s", serial, "shell", "uiautomator", "dump", remote]);
+      const xml = await adb(["-s", serial, "exec-out", "cat", remote], 512 * 1024);
+      if (miniAppHasMarker(xml, input.marker)) return { verified: true, bot, app };
+      if (attempt < 3) await pause(1200);
+    }
+    return { verified: false, bot, app, reason: "The test marker did not appear in the Devgram WebView." };
+  } finally {
+    await adb(["-s", serial, "shell", "rm", "-f", remote]).catch(() => undefined);
+  }
 }

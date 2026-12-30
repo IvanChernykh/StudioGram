@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { deviceList, dispatchMiniApp, openLab, probeInstallation } from "./adb.mjs";
+import { deviceList, dispatchMiniApp, openLab, probeInstallation, verifyMiniApp } from "./adb.mjs";
 import { inspectBot } from "./telegram-bot.mjs";
 
 const server = new McpServer({ name: "devgram", version: "0.1.0" });
@@ -28,11 +28,17 @@ server.registerTool("devgram_open_lab", {
   description: "Bring the Devgram Lab to the foreground on the selected device.",
   annotations: launchHints,
 }, invoke(openLab));
+const miniAppInput = { bot: z.string().min(5).max(33), app: z.string().min(3).max(30), start: z.string().max(512).optional() };
 server.registerTool("devgram_open_mini_app", {
   description: "Open the direct Mini App link of a configured test bot in Devgram. Return whether Android accepted the launch.",
-  inputSchema: { bot: z.string().min(5).max(33), app: z.string().min(3).max(30), start: z.string().max(512).optional() },
+  inputSchema: miniAppInput,
   annotations: { ...launchHints, openWorldHint: true },
 }, invoke(dispatchMiniApp));
+server.registerTool("devgram_verify_mini_app", {
+  description: "Open an allowlisted test Mini App and check for an accessibility marker inside its WebView. No UI contents are returned.",
+  inputSchema: { ...miniAppInput, marker: z.string().min(2).max(80) },
+  annotations: { ...launchHints, openWorldHint: true },
+}, invoke(verifyMiniApp));
 server.registerTool("devgram_bot_status", {
   description: "Read the configured test bot identity and webhook state using DEVGRAM_BOT_TOKEN.",
   annotations: { ...readOnly, openWorldHint: true },

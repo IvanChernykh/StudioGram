@@ -168,6 +168,15 @@ android {
 
     defaultConfig {
         minSdk 23
+        ndk {
+            def onlyAbi = providers.environmentVariable('STUDIOGRAM_ANDROID_ABI').orNull
+            if (onlyAbi != null) {
+                if (!['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].contains(onlyAbi)) {
+                    throw new GradleException('Unsupported Android ABI')
+                }
+                abiFilters.add(onlyAbi)
+            }
+        }
         buildConfigField "int", "STUDIOGRAM_API_ID", studiogramApiId
         buildConfigField "String", "STUDIOGRAM_API_HASH", groovy.json.JsonOutput.toJson(studiogramApiHash)
 

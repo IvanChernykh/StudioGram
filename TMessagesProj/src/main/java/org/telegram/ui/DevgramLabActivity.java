@@ -52,7 +52,7 @@ public class DevgramLabActivity extends Activity {
         add(heading, 8, 24);
         row(t("Мини-приложения", "Mini Apps"), t("Собрать ссылку и открыть", "Build and open a test link"), this::showMiniApp);
         row(t("Боты", "Bots"), t("Открыть чат по имени бота", "Open a bot by username"), this::showBot);
-        row("BotFather", t("Создать и настроить бота", "Create and configure bots"), () -> openTelegram("https://t.me/BotFather"));
+        row("BotFather", t("Создать и настроить бота", "Create and configure bots"), this::showBotFather);
         row("MCP", t("Подключить ADB и диагностику бота", "Connect ADB and bot diagnostics"), this::showMcp);
         footer(t("Клиент использует Telegram API.", "This client uses the Telegram API."));
     }
@@ -113,7 +113,19 @@ public class DevgramLabActivity extends Activity {
                 bot.setError(t("Введите имя бота", "Enter a bot username"));
             }
         });
-        button(t("Открыть BotFather", "Open BotFather"), false, () -> openTelegram("https://t.me/BotFather"));
+        button(t("Открыть BotFather", "Open BotFather"), false, this::showBotFather);
+    }
+
+    private void showBotFather() {
+        frame("botfather", "BotFather", true);
+        row(t("Мои боты", "My bots"), "/mybots", () -> draftBotFather("mybots"));
+        row(t("Создать бота", "Create a bot"), "/newbot", () -> draftBotFather("newbot"));
+        row(t("Мои мини-приложения", "My Mini Apps"), "/myapps", () -> draftBotFather("myapps"));
+        button(t("Открыть чат", "Open chat"), false, () -> openTelegram("https://t.me/BotFather"));
+    }
+
+    private void draftBotFather(String command) {
+        openTelegram("https://t.me/BotFather?text=" + Uri.encode("/" + command));
     }
 
     private void showMcp() {

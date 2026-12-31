@@ -14,10 +14,9 @@ public final class StudioGramLabActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         layout = INavigationLayout.newLayout(this, false);
-        layout.init(new java.util.ArrayList<>());
+        layout.setFragmentStack(new java.util.ArrayList<>());
         setContentView(layout.getView());
         layout.addFragmentToStack(new StudioGramLabFragment(this::finish));
-        layout.showLastFragment();
     }
 
     @Override

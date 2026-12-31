@@ -2,4 +2,5 @@
 <resources>
     <string name="StudioGramLab">Инструменты StudioGram</string>
     <string name="StudioGramLabDescription">Мини-приложения, боты и MCP</string>
+    <string name="StudioGramControlBot">Бот StudioGram</string>
 </resources>

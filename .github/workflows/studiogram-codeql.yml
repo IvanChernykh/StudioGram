@@ -2,10 +2,10 @@ name: StudioGram code scanning
 
 on:
   pull_request:
-    paths: ['Tools/studiogram-mcp/**', '.github/workflows/studiogram-codeql.yml']
+    paths: ['Tools/studiogram-mcp/**', 'Tools/studiogram-bot/**', '.github/workflows/studiogram-codeql.yml']
   push:
     branches: [main]
-    paths: ['Tools/studiogram-mcp/**', '.github/workflows/studiogram-codeql.yml']
+    paths: ['Tools/studiogram-mcp/**', 'Tools/studiogram-bot/**', '.github/workflows/studiogram-codeql.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,4 +30,5 @@ jobs:
           config: |
             paths:
               - Tools/studiogram-mcp
+              - Tools/studiogram-bot
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4

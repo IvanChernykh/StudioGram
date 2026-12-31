@@ -76,6 +76,10 @@ A development build can export your workspace as JSON. Set `STUDIOGRAM_PROJECTS_
 
 See [Device testing](docs/DEVICE_TESTING.md) to try the bundled fixture with a development build. The [release plan](docs/ROADMAP.md) and [baseline audit](docs/AUDIT.md) track progress toward 1.0.
 
+## Control bot
+
+The [StudioGram control bot](docs/CONTROL_BOT.md) provides managed bot creation, team invitations, and optional Stars checkout. Set its public username at build time to connect the chat toolbar shortcut.
+
 ## License
 
 StudioGram is distributed under the [GNU General Public License v2.0](LICENSE). Upstream copyright notices and dependency licenses apply.

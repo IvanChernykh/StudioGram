@@ -66,7 +66,7 @@ async function launch(target, args = []) {
   return { started: true, serial };
 }
 
-export const openLab = () => launch(lab);
+export const openLab = () => launch(lab, ["--activity-clear-top", "--activity-single-top"]);
 
 export async function dispatchMiniApp({ bot, app, start }) {
   const projects = await listProjects();

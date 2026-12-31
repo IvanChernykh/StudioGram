@@ -111,12 +111,12 @@ android {
         }
     }
 
-    defaultConfig.versionCode = 2
+    defaultConfig.versionCode = 4
 
     defaultConfig {
         minSdk 23
         targetSdk 36
-        versionName "0.2.0-dev"
+        versionName "0.2.2-dev"
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true

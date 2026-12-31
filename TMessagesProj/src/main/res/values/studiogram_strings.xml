@@ -3,4 +3,5 @@
     <string name="StudioGramAppName" translatable="false">StudioGram</string>
     <string name="StudioGramLab">StudioGram Lab</string>
     <string name="StudioGramLabDescription">Mini Apps, bots and MCP</string>
+    <string name="StudioGramControlBot">StudioGram bot</string>
 </resources>

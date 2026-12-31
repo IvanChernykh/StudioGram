@@ -25,7 +25,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class StudioGramLabActivity extends Activity {
-    private int background, panel, line, ink, muted, accent, onAccent;
+    private int background, panel, line, ink, muted, accent, onAccent, iconSurface, heroStart, heroEnd;
+    private boolean dark;
+    private Typeface regular, strong;
     private LinearLayout content;
     private final java.util.concurrent.ExecutorService projectWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private StudioGramProjects projects;
@@ -39,28 +41,111 @@ public class StudioGramLabActivity extends Activity {
         projects = new StudioGramProjects(this);
         final var config = getResources().getConfiguration();
         russian = "ru".equals((Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? config.getLocales().get(0) : config.locale).getLanguage());
-        boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        background = dark ? 0xff0f1116 : 0xfff6f7fa;
-        panel = dark ? 0xff191c25 : Color.WHITE;
-        line = dark ? 0xff2b3140 : 0xffdce0e8;
-        ink = dark ? 0xfff1f3f8 : 0xff171b25;
-        muted = dark ? 0xffa4aec0 : 0xff555f71;
-        accent = dark ? 0xffa6bcff : 0xff2849bd;
-        onAccent = dark ? 0xff0c173c : Color.WHITE;
+        applyAppearance();
         showHome();
+    }
+
+    private void applyAppearance() {
+        var settings = getSharedPreferences("studiogram_appearance", MODE_PRIVATE);
+        boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        dark = settings.getBoolean("dark", systemDark);
+        background = dark ? 0xff11121a : 0xfff4f4f9;
+        panel = dark ? 0xff1a1b27 : 0xfffdfdff;
+        line = dark ? 0xff2e3041 : 0xffe4e6f0;
+        ink = dark ? 0xfff0eff8 : 0xff1a1a2e;
+        muted = dark ? 0xffb0b0c7 : 0xff56586d;
+        accent = dark ? 0xffc4b8ff : 0xff5143a3;
+        onAccent = dark ? 0xff201a43 : Color.WHITE;
+        iconSurface = dark ? 0xff28253d : 0xffeeecfa;
+        heroStart = dark ? 0xff28253c : 0xffece9f9;
+        heroEnd = dark ? 0xff201f30 : 0xfff9f8ff;
+        regular = face(500, "sans-serif");
+        strong = face(720, "sans-serif-medium");
+        getWindow().setStatusBarColor(background);
+        getWindow().setNavigationBarColor(background);
+        View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && decor.getWindowInsetsController() != null) {
+            var controller = decor.getWindowInsetsController();
+            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
+        }
+    }
+
+    private Typeface face(int weight, String fallback) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Typeface font = new Typeface.Builder(getAssets(), "studiogram/fonts/Manrope-Variable.ttf")
+                    .setFontVariationSettings("'wght' " + weight).setWeight(weight).build();
+            if (font != null) return font;
+        }
+        return Typeface.create(fallback, Typeface.NORMAL);
     }
 
     private void showHome() {
         frame("home", "StudioGram", false);
-        TextView heading = text(t("Инструменты", "Developer tools"), 30, ink, true);
-        add(heading, 8, 24);
-        row(t("Проекты", "Projects"), t("Сохранённые мини-приложения", "Saved Mini Apps"), this::showProjects);
-        row(t("Мини-приложения", "Mini Apps"), t("Собрать ссылку и открыть", "Build and open a test link"), this::showMiniApp);
-        row(t("Боты", "Bots"), t("Открыть чат по имени бота", "Open a bot by username"), this::showBot);
-        row("BotFather", t("Создать и настроить бота", "Create and configure bots"), this::showBotFather);
-        row("MCP", t("Подключить ADB и диагностику бота", "Connect ADB and bot diagnostics"), this::showMcp);
-        row(t("Демонстрация", "Demo"), t("Проверить тестовый WebView", "Run a test WebView"), () -> startActivity(new Intent(this, StudioGramDemoActivity.class)));
-        footer(t("Клиент использует Telegram API.", "This client uses the Telegram API."));
+        add(projectCard(), 4, 25);
+        var heading = text(t("Инструменты", "Tools"), 18, ink, true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) heading.setAccessibilityHeading(true);
+        add(heading, 0, 10);
+        var tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        tools.setBackground(surface(panel, line, 22));
+        tools.setClipToOutline(true);
+        tool(tools, Glyph.WINDOW, t("Мини-приложения", "Mini Apps"),
+                t("Собрать и открыть ссылку", "Build and open a test link"), this::showMiniApp);
+        tool(tools, Glyph.BOT, t("Боты", "Bots"),
+                t("Найти чат по имени", "Open a bot by username"), this::showBot);
+        tool(tools, Glyph.KEY, "BotFather",
+                t("Создать и настроить бота", "Create and configure bots"), this::showBotFather);
+        tool(tools, Glyph.TERMINAL, "MCP",
+                t("Подключить устройство и тесты", "Connect a device and run tests"), this::showMcp);
+        tool(tools, Glyph.PLAY, t("Демонстрация", "Demo"),
+                t("Проверить тестовый WebView", "Test the bundled WebView"), () -> startActivity(new Intent(this, StudioGramDemoActivity.class)));
+        add(tools, 0, 7);
+        footer(t("Независимый клиент. Использует Telegram API.", "Independent client powered by the Telegram API."));
+    }
+
+    private View projectCard() {
+        var card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(20), dp(21), dp(18), dp(20));
+        card.setMinimumHeight(dp(134));
+        var fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { heroStart, heroEnd });
+        fill.setCornerRadius(dp(24));
+        fill.setStroke(dp(1), line);
+        card.setBackground(ripple(fill, 24));
+        String title = t("Проекты", "Projects");
+        String description = t("Мини-приложения и среды запуска", "Mini Apps and launch environments");
+        var labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        var name = text(title, 30, ink, true);
+        name.setLetterSpacing(-0.035f);
+        labels.addView(name);
+        var subtitle = text(description, 13, muted, false);
+        subtitle.setPadding(0, dp(7), dp(10), 0);
+        labels.addView(subtitle);
+        card.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        var symbol = icon(Glyph.FOLDER, accent);
+        symbol.setBackground(surface(panel, line, 19));
+        card.addView(symbol, new LinearLayout.LayoutParams(dp(54), dp(54)));
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        card.setContentDescription(title + ". " + description);
+        makeAction(card, this::showProjects);
+        return card;
+    }
+
+    private void tool(LinearLayout group, Glyph glyph, String name, String caption, Runnable action) {
+        if (group.getChildCount() != 0) {
+            View rule = new View(this);
+            rule.setBackgroundColor(line);
+            var position = new LinearLayout.LayoutParams(-1, dp(1));
+            position.setMarginStart(dp(64));
+            position.setMarginEnd(dp(14));
+            group.addView(rule, position);
+        }
+        group.addView(actionRow(name, caption, glyph, action, false));
     }
 
     private void showProjects() {
@@ -342,49 +427,139 @@ public class StudioGramLabActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         if (back) {
-            TextView arrow = text("‹", 29, ink, false);
+            View arrow = icon(Glyph.BACK, ink);
+            arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             arrow.setContentDescription(t("Назад", "Back"));
-            arrow.setGravity(Gravity.CENTER);
-            arrow.setBackground(surface(panel, line, 22));
-            arrow.setOnClickListener(v -> onBackPressed());
-            bar.addView(arrow, new LinearLayout.LayoutParams(dp(46), dp(46)));
+            arrow.setBackground(ripple(surface(panel, line, 16), 16));
+            makeAction(arrow, this::onBackPressed);
+            bar.addView(arrow, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        } else {
+            var mark = new android.widget.ImageView(this);
+            mark.setImageResource(org.telegram.messenger.R.drawable.studiogram_app_icon);
+            mark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            mark.setBackground(surface(0xff151823, line, 13));
+            mark.setClipToOutline(true);
+            mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            bar.addView(mark, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
-        TextView name = text(title, back ? 23 : 21, ink, true);
+        TextView name = text(title, back ? 24 : 27, ink, true);
+        name.setLetterSpacing(-0.037f);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) name.setAccessibilityHeading(true);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1);
-        nameParams.setMarginStart(back ? dp(13) : 0);
+        nameParams.setMarginStart(dp(12));
         bar.addView(name, nameParams);
-        add(bar, 0, back ? 19 : 12);
+        if (!back) {
+            View mode = icon(dark ? Glyph.SUN : Glyph.MOON, ink);
+            mode.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            mode.setBackground(ripple(surface(panel, line, 16), 16));
+            mode.setContentDescription(dark ? t("Включить светлую тему", "Switch to light theme")
+                    : t("Включить тёмную тему", "Switch to dark theme"));
+            makeAction(mode, () -> {
+                getSharedPreferences("studiogram_appearance", MODE_PRIVATE).edit().putBoolean("dark", !dark).apply();
+                applyAppearance();
+                showHome();
+            });
+            bar.addView(mode, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+        add(bar, 0, back ? 20 : 22);
         setContentView(scroll);
         content.requestFocus();
     }
 
     private void row(String name, String caption, Runnable action) {
-        LinearLayout row = new LinearLayout(this);
+        add(actionRow(name, caption, null, action, true), 0, 8);
+    }
+
+    private View actionRow(String name, String caption, Glyph glyph, Runnable action, boolean standalone) {
+        var row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(15), dp(12), dp(13), dp(12));
-        row.setMinimumHeight(dp(75));
-        row.setBackground(surface(panel, line, 19));
-        row.setFocusable(true);
+        row.setPadding(dp(13), dp(10), dp(14), dp(10));
+        row.setMinimumHeight(dp(65));
+        row.setBackground(ripple(surface(standalone ? panel : Color.TRANSPARENT,
+                standalone ? line : Color.TRANSPARENT, standalone ? 18 : 0), standalone ? 18 : 0));
         row.setContentDescription(name + ". " + caption);
-        row.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            action.run();
-        });
-        LinearLayout labels = new LinearLayout(this);
+        if (glyph != null) {
+            var symbol = icon(glyph, accent);
+            symbol.setBackground(surface(iconSurface, Color.TRANSPARENT, 12));
+            var position = new LinearLayout.LayoutParams(dp(38), dp(38));
+            position.setMarginEnd(dp(12));
+            row.addView(symbol, position);
+        }
+        var labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(name, 16, ink, true);
-        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        labels.addView(title);
-        TextView subtitle = text(caption, 13, muted, false);
-        subtitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        subtitle.setPadding(0, dp(4), 0, 0);
+        labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        labels.addView(text(name, 16, ink, true));
+        var subtitle = text(caption, 12, muted, false);
+        subtitle.setPadding(0, dp(3), dp(8), 0);
         labels.addView(subtitle);
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView chevron = text("›", 23, accent, false);
-        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(chevron);
-        add(row, 0, 8);
+        row.addView(icon(Glyph.NEXT, muted), new LinearLayout.LayoutParams(dp(18), dp(22)));
+        makeAction(row, action);
+        return row;
+    }
+
+    private void makeAction(View view, Runnable action) {
+        view.setFocusable(true);
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(android.widget.Button.class.getName());
+            }
+        });
+        view.setOnClickListener(clicked -> {
+            clicked.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            action.run();
+        });
+    }
+
+    private android.graphics.drawable.RippleDrawable ripple(GradientDrawable fill, int radius) {
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(dark ? 0x24f7f2ff : 0x1c5547aa),
+                fill, surface(Color.WHITE, Color.TRANSPARENT, radius));
+    }
+
+    private enum Glyph {
+        FOLDER("M3 7 Q3 5 5 5 H9 L11 7 H19 Q21 7 21 9 V18 Q21 20 19 20 H5 Q3 20 3 18 Z M3 11 H21"),
+        WINDOW("M4 5 H20 Q21 5 21 6 V18 Q21 19 20 19 H4 Q3 19 3 18 V6 Q3 5 4 5 Z M3 9 H21 M8 14 H16 M12 11 V17"),
+        BOT("M6 9 H18 Q20 9 20 11 V17 Q20 19 18 19 H6 Q4 19 4 17 V11 Q4 9 6 9 Z M12 9 V5 M9 13 V15 M15 13 V15 M2 13 V15 M22 13 V15"),
+        KEY("M13 6 A4 4 0 1 1 13 14 A4 4 0 0 1 13 6 Z M10 13 L3 20 M6 17 L8 19"),
+        TERMINAL("M4 5 H20 Q21 5 21 6 V18 Q21 19 20 19 H4 Q3 19 3 18 V6 Q3 5 4 5 Z M7 9 L10 12 L7 15 M13 15 H17"),
+        PLAY("M9 5 L19 12 L9 19 Z M4 8 V16"),
+        BACK("M14 6 L8 12 L14 18"),
+        NEXT("M10 6 L16 12 L10 18"),
+        MOON("M19 15 A8 8 0 0 1 9 5 A8 8 0 1 0 19 15 Z"),
+        SUN("M12 8 A4 4 0 1 1 12 16 A4 4 0 0 1 12 8 Z M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M19 5 L17 7 M7 17 L5 19");
+
+        final android.graphics.Path path;
+
+        Glyph(String vector) {
+            path = androidx.core.graphics.PathParser.createPathFromPathData(vector);
+        }
+    }
+
+    private View icon(Glyph glyph, int color) {
+        var image = new View(this) {
+            private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            protected void onDraw(android.graphics.Canvas canvas) {
+                super.onDraw(canvas);
+                float size = Math.min(Math.min(getWidth(), getHeight()), dp(glyph == Glyph.FOLDER ? 28 : 23));
+                canvas.save();
+                canvas.translate((getWidth() - size) / 2f, (getHeight() - size) / 2f);
+                canvas.scale(size / 24f, size / 24f);
+                paint.setColor(color);
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(1.7f);
+                paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                canvas.drawPath(glyph.path, paint);
+                canvas.restore();
+            }
+        };
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return image;
     }
 
     private EditText field(String label, String hint, String initial, int maxLength) {
@@ -396,6 +571,7 @@ public class StudioGramLabActivity extends Activity {
         edit.setTextColor(ink);
         edit.setHintTextColor(muted);
         edit.setTextSize(16);
+        edit.setTypeface(regular);
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLength) });
@@ -403,19 +579,25 @@ public class StudioGramLabActivity extends Activity {
         edit.setText(initial);
         edit.setPadding(dp(13), 0, dp(13), 0);
         edit.setMinHeight(dp(52));
-        edit.setBackground(surface(panel, line, 13));
+        edit.setBackground(surface(panel, line, 16));
         add(edit, 0, 12);
         return edit;
     }
 
     private void button(String label, boolean primary, Runnable action) {
-        TextView button = text(label, 15, primary ? onAccent : ink, true);
+        android.widget.Button button = new android.widget.Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(15);
+        button.setTextColor(primary ? onAccent : ink);
+        button.setTypeface(strong);
+        button.setBackgroundTintList(null);
+        button.setStateListAnimator(null);
         button.setGravity(Gravity.CENTER);
         button.setMinimumHeight(dp(49));
         button.setPadding(dp(12), dp(8), dp(12), dp(8));
-        button.setBackground(surface(primary ? accent : panel, primary ? accent : line, 14));
-        button.setFocusable(true);
-        button.setOnClickListener(v -> action.run());
+        button.setBackground(ripple(surface(primary ? accent : panel, primary ? accent : line, 17), 17));
+        makeAction(button, action);
         add(button, 4, 6);
     }
 
@@ -434,7 +616,7 @@ public class StudioGramLabActivity extends Activity {
         view.setText(value);
         view.setTextSize(sp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(bold ? strong : regular);
         return view;
     }
 

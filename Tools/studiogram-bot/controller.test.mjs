@@ -71,6 +71,8 @@ test("billing is gated, validates payer, and applies confirmed payments exactly 
   await handle(confirmation);
   assert.equal(calls.length, size);
   assert.equal(store.expires(123), paid.subscription_expiration_date * 1000);
+  assert.equal(store.capacity(123, now), 25);
+  assert.equal(store.capacity(124, now), 5);
   assert.equal(store.expires(124), 0);
 });
 
@@ -81,4 +83,13 @@ test("foreign groups and bots do not enter the command path", async t => {
   assert.equal(calls.length, 0);
   await handle(message(123, "/newbot"));
   assert.match(calls.at(-1).body.text, /Bot Management Mode/);
+});
+
+test("the built-in payment support records a private case without forwarding", async t => {
+  const { handle, calls } = setup(t, { stars: 499 });
+  await handle(message(123, "/paysupport"));
+  assert.match(calls.at(-1).body.text, /\/paymenthelp/);
+  await handle(message(123, "/paymenthelp My receipt needs review"));
+  assert.match(calls.at(-1).body.text, /request #1 received/);
+  assert.equal(calls.at(-1).body.chat_id, 123);
 });

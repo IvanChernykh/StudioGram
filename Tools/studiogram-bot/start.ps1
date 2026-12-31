@@ -22,7 +22,13 @@ $token = if ($StoreToken) {
 }
 $env:STUDIOGRAM_CONTROL_BOT_USERNAME = $BotUsername.TrimStart('@')
 $env:STUDIOGRAM_CONTROL_BOT_DB = Join-Path $root 'bot.sqlite'
-if ($PSBoundParameters.ContainsKey('Stars')) { $env:STUDIOGRAM_SUBSCRIPTION_STARS = [string]$Stars }
+$settingsFile = Join-Path $root 'settings.json'
+if ($PSBoundParameters.ContainsKey('Stars')) {
+  $env:STUDIOGRAM_SUBSCRIPTION_STARS = [string]$Stars
+  [IO.File]::WriteAllText($settingsFile, (@{ stars = $Stars } | ConvertTo-Json -Compress))
+} elseif (Test-Path -LiteralPath $settingsFile) {
+  $env:STUDIOGRAM_SUBSCRIPTION_STARS = [string](Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).stars
+}
 if ($PaymentSupportUrl) { $env:STUDIOGRAM_PAYMENT_SUPPORT_URL = $PaymentSupportUrl }
 $runner = Join-Path $PSScriptRoot 'service.mjs'
 

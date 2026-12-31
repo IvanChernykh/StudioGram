@@ -14,6 +14,7 @@ export function openStore(filename) {
     CREATE TABLE IF NOT EXISTS members (owner INTEGER NOT NULL, member INTEGER NOT NULL, PRIMARY KEY(owner, member));
     CREATE TABLE IF NOT EXISTS invoices (payload TEXT PRIMARY KEY, buyer INTEGER NOT NULL, stars INTEGER NOT NULL, expires INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS payments (charge TEXT PRIMARY KEY, payload TEXT NOT NULL, buyer INTEGER NOT NULL, access_until INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS payment_help (id INTEGER PRIMARY KEY, buyer INTEGER NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS checkpoints (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
   `);
   const exec = (sql, ...args) => db.prepare(sql).run(...args);
@@ -25,7 +26,13 @@ export function openStore(filename) {
     addBot: (id, owner, username) => exec("INSERT INTO bots VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET owner = excluded.owner, username = excluded.username", id, owner, username),
     bots: owner => db.prepare("SELECT username FROM bots WHERE owner = ? ORDER BY username LIMIT 30").all(owner).map(row => row.username),
     members: owner => one("SELECT count(*) AS total FROM members WHERE owner = ?", owner).total,
+    capacity: (owner, now) => one("SELECT coalesce(max(access_until), 0) AS expiry FROM payments WHERE buyer = ?", owner).expiry > now ? 25 : 5,
+    issue(buyer, body, now) {
+      if (one("SELECT count(*) AS total FROM payment_help WHERE buyer = ? AND created > ?", buyer, now - inviteLifetime).total >= 3) return null;
+      return exec("INSERT INTO payment_help(buyer, body, created) VALUES (?, ?, ?)", buyer, body, now).lastInsertRowid;
+    },
     invite(owner, now) {
+      if (this.members(owner) >= this.capacity(owner, now)) return null;
       exec("DELETE FROM invites WHERE expires <= ?", now);
       if (one("SELECT count(*) AS total FROM invites WHERE owner = ? AND accepted IS NULL", owner).total >= 10) return null;
       const code = random();
@@ -38,7 +45,7 @@ export function openStore(filename) {
         const row = one("SELECT owner FROM invites WHERE hash = ? AND owner <> ? AND expires > ? AND accepted IS NULL",
           digest(code), member, now);
         let accepted = false;
-        if (row && this.members(row.owner) < 25) {
+        if (row && this.members(row.owner) < this.capacity(row.owner, now)) {
           accepted = Boolean(exec("UPDATE invites SET accepted = ? WHERE hash = ? AND accepted IS NULL", member, digest(code)).changes);
           if (accepted) exec("INSERT OR IGNORE INTO members VALUES (?, ?)", row.owner, member);
         }

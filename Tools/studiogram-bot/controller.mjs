@@ -20,6 +20,14 @@ export function controller(api, store, identity, settings, clock = Date.now) {
       }
       return;
     }
+    const help = /^\/paymenthelp(?:@([a-z0-9_]+))?\s+(\S[^\r\n]{2,319})$/i.exec(message.text ?? "");
+    if (help && (!help[1] || help[1].toLowerCase() === identity.username.toLowerCase())) {
+      const body = help[2].replace(/\b\d{6,16}:[A-Za-z0-9_-]{30,100}\b/g, "[redacted]");
+      const ticket = store.issue(user.id, body, clock());
+      await send(user.id, ticket ? "Payment support request #" + ticket + " received."
+        : "You already have several recent requests. Please wait for payment support to respond.");
+      return;
+    }
     const match = command.exec(message.text ?? "");
     if (!match || (match[2] && match[2].toLowerCase() !== identity.username.toLowerCase())) return;
     const [, action, , argument] = match;
@@ -52,25 +60,25 @@ export function controller(api, store, identity, settings, clock = Date.now) {
       case "invite": {
         const invite = store.invite(user.id, clock());
         await send(user.id, invite ? "Share this 24-hour invitation with your developer. It can be accepted once.\n\nhttps://t.me/" +
-          identity.username + "?start=join_" + invite : "You have too many active invitations. Try again after an invitation expires.");
+          identity.username + "?start=join_" + invite : "Your workspace or active invitations reached its limit.");
         return;
       }
       case "team":
-        await send(user.id, "Developers in your workspace: " + store.members(user.id));
+        await send(user.id, "Developers in your workspace: " + store.members(user.id) + " of " + store.capacity(user.id, clock()));
         return;
       case "subscribe": {
         if (store.expires(user.id) > clock()) {
           await send(user.id, "StudioGram access through " + new Date(store.expires(user.id)).toISOString().slice(0, 10) + ".");
           return;
         }
-        if (!settings.stars || !settings.support) {
+        if (!settings.stars) {
           await send(user.id, "Paid subscriptions are currently unavailable.");
           return;
         }
         const payload = store.newInvoice(user.id, settings.stars, clock());
         if (!payload) { await send(user.id, "A subscription payment is already in progress."); return; }
-        const url = await api("createInvoiceLink", { title: "StudioGram", description: "StudioGram subscription for 30 days",
-          payload, currency: "XTR", prices: [{ label: "StudioGram for 30 days", amount: settings.stars }], subscription_period: 2592000 });
+        const url = await api("createInvoiceLink", { title: "StudioGram Pro", description: "30 days of StudioGram Pro with up to 25 invited developers in your workspace",
+          payload, currency: "XTR", prices: [{ label: "StudioGram Pro for 30 days", amount: settings.stars }], subscription_period: 2592000 });
         if (typeof url !== "string" || !/^https:\/\/t\.me\//.test(url)) throw new Error("Invalid Telegram invoice URL.");
         await send(user.id, settings.stars + " Stars every 30 days. Telegram shows the price and confirms your payment.",
           button("Subscribe", url));
@@ -78,14 +86,14 @@ export function controller(api, store, identity, settings, clock = Date.now) {
       }
       case "paysupport":
         if (settings.support) await send(user.id, "Payment support", button("Get help", settings.support));
-        else await send(user.id, "Payment support becomes available when subscriptions open.");
+        else await send(user.id, "Send /paymenthelp followed by a short description of the issue. Keep passwords and tokens out of the message.");
     }
   };
 
   return async update => {
     if (update.pre_checkout_query) {
       const check = update.pre_checkout_query;
-      const accepted = Boolean(settings.stars && settings.support && check.total_amount === settings.stars && check.currency === "XTR"
+      const accepted = Boolean(settings.stars && check.total_amount === settings.stars && check.currency === "XTR"
         && store.checkout(check.invoice_payload, check.from?.id, check.total_amount, clock()));
       await api("answerPreCheckoutQuery", { pre_checkout_query_id: check.id, ok: accepted,
         ...(accepted ? {} : { error_message: "This invoice has expired or belongs to a different account. Open /subscribe again." }) });

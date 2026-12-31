@@ -38,7 +38,7 @@ try {
   if (!/^\d{6,16}:[a-zA-Z0-9_-]{30,100}$/.test(token ?? "") ||
       !/^[a-z][a-z0-9_]{3,31}$/i.test(expected ?? "")) throw new Error("Set the StudioGram bot token and expected public username.");
   if (!state) throw new Error("Configure a private file for StudioGram bot state.");
-  if (price && (!/^[1-9]\d{0,4}$/.test(price) || stars > 10000 || !support)) throw new Error("Set a valid Stars price and payment support URL.");
+  if (price && (!/^[1-9]\d{0,4}$/.test(price) || stars > 10000)) throw new Error("Set a valid Stars price.");
   if (support && (new URL(support).protocol !== "https:" || new URL(support).username)) throw new Error("Payment support requires an HTTPS URL without credentials.");
 
   let identity = await api("getMe");
@@ -86,7 +86,7 @@ try {
   }
 } catch (error) {
   const clean = new Set(["Set the StudioGram bot token and expected public username.", "Configure a private file for StudioGram bot state.",
-    "Set a valid Stars price and payment support URL.", "Payment support requires an HTTPS URL without credentials.",
+    "Set a valid Stars price.", "Payment support requires an HTTPS URL without credentials.",
     "The token belongs to a different bot.", "This bot already has an active webhook. StudioGram did not change it."]);
   console.error(clean.has(error.message) || /^Telegram Bot API did not complete [A-Za-z]+\.$/.test(error.message)
     ? error.message : "The StudioGram bot could not start.");

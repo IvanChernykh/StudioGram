@@ -70,6 +70,12 @@ Set `STUDIOGRAM_TEST_BOTS` to a comma-separated list of test bot usernames you c
 
 For Bot API diagnostics, pass the test bot token through the MCP server's environment as `STUDIOGRAM_BOT_TOKEN`. The server calls `getMe` and `getWebhookInfo` and returns status without revealing the token or webhook URL.
 
+A development build can export your workspace as JSON. Set `STUDIOGRAM_PROJECTS_FILE` in the MCP environment to load it and limit app launches to development or staging entries. Exports omit launch parameters. The companion can also inspect test bot command names and menu type without returning labels or URLs.
+
+## Development and testing
+
+See [Device testing](docs/DEVICE_TESTING.md) to try the bundled fixture with a development build. The [release plan](docs/ROADMAP.md) and [baseline audit](docs/AUDIT.md) track progress toward 1.0.
+
 ## License
 
 StudioGram is distributed under the [GNU General Public License v2.0](LICENSE). Upstream copyright notices and dependency licenses apply.

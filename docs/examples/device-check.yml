@@ -1,0 +1,38 @@
+# Example for a trusted private repository with an isolated runner and a dedicated Android device.
+name: StudioGram device check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: [self-hosted, studiogram-device]
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+        working-directory: Tools/studiogram-mcp
+    env:
+      STUDIOGRAM_DEVICE: ${{ vars.STUDIOGRAM_DEVICE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Run the bundled fixture
+        run: |
+          mkdir -p results
+          node cli.mjs examples/demo.json json > results/fixture.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: studiogram-fixture-result
+          path: Tools/studiogram-mcp/results/fixture.json
+          if-no-files-found: warn

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "fixture": "demo",
+  "id": "demo-readiness",
+  "steps": [
+    {
+      "action": "expectText",
+      "text": "Fixture ready",
+      "retry": 2
+    },
+    {
+      "action": "enter",
+      "value": "invalid"
+    },
+    {
+      "action": "tap",
+      "target": "check"
+    },
+    {
+      "action": "expectText",
+      "text": "Fixture rejected"
+    },
+    {
+      "action": "enter",
+      "value": "sample"
+    },
+    {
+      "action": "tap",
+      "target": "check"
+    },
+    {
+      "action": "expectText",
+      "text": "Fixture passed"
+    },
+    {
+      "action": "noErrors"
+    }
+  ]
+}

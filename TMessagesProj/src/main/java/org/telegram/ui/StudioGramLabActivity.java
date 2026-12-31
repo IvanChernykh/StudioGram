@@ -27,12 +27,16 @@ import android.widget.TextView;
 public class StudioGramLabActivity extends Activity {
     private int background, panel, line, ink, muted, accent, onAccent;
     private LinearLayout content;
+    private final java.util.concurrent.ExecutorService projectWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private StudioGramProjects projects;
+    private boolean projectBusy;
     private boolean russian;
     private String screen = "home", botDraft = "", appDraft = "", startDraft = "";
 
     @Override
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        projects = new StudioGramProjects(this);
         final var config = getResources().getConfiguration();
         russian = "ru".equals((Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? config.getLocales().get(0) : config.locale).getLanguage());
         boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -50,11 +54,173 @@ public class StudioGramLabActivity extends Activity {
         frame("home", "StudioGram", false);
         TextView heading = text(t("Инструменты", "Developer tools"), 30, ink, true);
         add(heading, 8, 24);
+        row(t("Проекты", "Projects"), t("Сохранённые мини-приложения", "Saved Mini Apps"), this::showProjects);
         row(t("Мини-приложения", "Mini Apps"), t("Собрать ссылку и открыть", "Build and open a test link"), this::showMiniApp);
         row(t("Боты", "Bots"), t("Открыть чат по имени бота", "Open a bot by username"), this::showBot);
         row("BotFather", t("Создать и настроить бота", "Create and configure bots"), this::showBotFather);
         row("MCP", t("Подключить ADB и диагностику бота", "Connect ADB and bot diagnostics"), this::showMcp);
+        row(t("Демонстрация", "Demo"), t("Проверить тестовый WebView", "Run a test WebView"), () -> startActivity(new Intent(this, StudioGramDemoActivity.class)));
         footer(t("Клиент использует Telegram API.", "This client uses the Telegram API."));
+    }
+
+    private void showProjects() {
+        frame("projects", t("Проекты", "Projects"), true);
+        button(t("Новый проект", "New project"), true, () -> showProject(null, ""));
+        projectTask(projects::list, rows -> {
+            for (var project : rows) {
+                String subtitle = environmentLabel(project.environment()) + " · @" +
+                        project.bot().replaceFirst("^@", "") + "/" + project.app();
+                if (project.lastLaunch() != 0) {
+                    var date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+                    subtitle += "\n" + t("Последний запуск ", "Last launch ") + date.format(new java.util.Date(project.lastLaunch()));
+                }
+                row((project.favorite() ? "★ " : "") + project.title(), subtitle, () ->
+                        projectTask(() -> projects.start(project), start -> showProject(project, start)));
+            }
+            button(t("Импортировать", "Import projects"), false, () -> selectProjectFile(false));
+            if (!rows.isEmpty()) button(t("Экспортировать", "Export projects"), false, () -> selectProjectFile(true));
+        });
+    }
+
+    private void showProject(StudioGramProjects.Project project, String parameter) {
+        frame("project", project == null ? t("Новый проект", "New project") : project.title(), true);
+        if (project != null) {
+            button(t("Открыть мини-приложение", "Open Mini App"), true,
+                    () -> projectTask(() -> projects.launch(project), this::openTelegram));
+        }
+        var title = field(t("Название", "Name"), t("Название проекта", "Project name"), project == null ? "" : project.title(), 48);
+        var bot = field(t("Имя бота", "Bot username"), "@example_bot", project == null ? "" : project.bot(), 33);
+        var app = field(t("Короткое имя приложения", "App short name"), "example_app", project == null ? "" : project.app(), 30);
+        var start = field(t("Параметр запуска", "Start parameter"), t("Необязательно", "Optional"), parameter, 512);
+        start.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        var environment = new android.widget.RadioGroup(this);
+        for (var item : StudioGramProjects.Environment.values()) {
+            var option = new android.widget.RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setTag(item);
+            option.setText(environmentLabel(item));
+            option.setTextColor(ink);
+            environment.addView(option);
+            if (item == (project == null ? StudioGramProjects.Environment.DEVELOPMENT : project.environment())) {
+                environment.check(option.getId());
+            }
+        }
+        add(environment, 5, 6);
+        var favorite = new android.widget.CheckBox(this);
+        favorite.setText(t("Избранное", "Favorite"));
+        favorite.setTextColor(ink);
+        favorite.setChecked(project != null && project.favorite());
+        add(favorite, 4, 18);
+        button(t("Сохранить", "Save"), true, () -> {
+            if (miniLink(bot, app, start) == null) return;
+            String name = value(title);
+            if (!name.matches("[\\p{L}\\p{N} ._-]{1,48}")) {
+                title.setError(t("Проверьте название", "Check the project name"));
+                return;
+            }
+            View choice = environment.findViewById(environment.getCheckedRadioButtonId());
+            var selected = (StudioGramProjects.Environment) choice.getTag();
+            String username = value(bot);
+            String shortName = value(app);
+            String launchParameter = value(start);
+            boolean starred = favorite.isChecked();
+            clearKeyboard();
+            projectTask(() -> {
+                projects.save(project, name, selected, username, shortName, launchParameter, starred);
+                return true;
+            }, ignored -> showProjects());
+        });
+        if (project != null) {
+            button(t("Удалить проект", "Delete project"), false, () -> new android.app.AlertDialog.Builder(this)
+                    .setMessage(t("Удалить этот проект?", "Delete this project?"))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(t("Удалить", "Delete"), (dialog, which) -> projectTask(() -> {
+                        projects.remove(project);
+                        return true;
+                    }, ignored -> showProjects()))
+                    .show());
+        }
+    }
+
+    private String environmentLabel(StudioGramProjects.Environment environment) {
+        return switch (environment) {
+            case DEVELOPMENT -> t("Разработка", "Development");
+            case STAGING -> t("Тестирование", "Staging");
+            case PRODUCTION -> t("Продакшн", "Production");
+        };
+    }
+
+    private void selectProjectFile(boolean export) {
+        var intent = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("application/json");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        if (export) intent.putExtra(Intent.EXTRA_TITLE, "studiogram-projects.json");
+        startActivityForResult(intent, export ? 441 : 440);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == 441) {
+            projectTask(() -> {
+                byte[] json = projects.exportProjects().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                try (var stream = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (stream == null) throw new java.io.IOException();
+                    stream.write(json);
+                }
+                return true;
+            }, ignored -> projectNotice(t("Проекты экспортированы", "Projects exported")));
+        } else if (requestCode == 440) {
+            projectTask(() -> {
+                try (var stream = getContentResolver().openInputStream(uri)) {
+                    if (stream == null) throw new java.io.IOException();
+                    var bytes = new java.io.ByteArrayOutputStream();
+                    byte[] buffer = new byte[4096];
+                    for (int count; (count = stream.read(buffer)) != -1; ) {
+                        if (bytes.size() + count > StudioGramProjects.EXPORT_LIMIT) throw new java.io.IOException();
+                        bytes.write(buffer, 0, count);
+                    }
+                    return projects.importProjects(bytes.toString("UTF-8"));
+                }
+            }, count -> {
+                projectNotice(t("Добавлено проектов: ", "Projects added: ") + count);
+                showProjects();
+            });
+        }
+    }
+
+    private <T> void projectTask(java.util.concurrent.Callable<T> action, java.util.function.Consumer<T> success) {
+        if (projectBusy || isDestroyed()) return;
+        projectBusy = true;
+        View current = content;
+        projectWorker.execute(() -> {
+            try {
+                T result = action.call();
+                runOnUiThread(() -> {
+                    projectBusy = false;
+                    if (!isDestroyed() && content == current) success.accept(result);
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    projectBusy = false;
+                    if (!isDestroyed() && content == current) {
+                        projectNotice(t("Не удалось выполнить действие с проектом", "Could not complete the project action"));
+                    }
+                });
+            }
+        });
+    }
+
+    private void projectNotice(String message) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        projectWorker.shutdown();
+        super.onDestroy();
     }
 
     private void showMiniApp() {
@@ -180,7 +346,7 @@ public class StudioGramLabActivity extends Activity {
             arrow.setContentDescription(t("Назад", "Back"));
             arrow.setGravity(Gravity.CENTER);
             arrow.setBackground(surface(panel, line, 22));
-            arrow.setOnClickListener(v -> showHome());
+            arrow.setOnClickListener(v -> onBackPressed());
             bar.addView(arrow, new LinearLayout.LayoutParams(dp(46), dp(46)));
         }
         TextView name = text(title, back ? 23 : 21, ink, true);
@@ -302,7 +468,8 @@ public class StudioGramLabActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (!"home".equals(screen)) showHome();
+        if ("project".equals(screen)) showProjects();
+        else if (!"home".equals(screen)) showHome();
         else super.onBackPressed();
     }
 }

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>StudioGram test fixture</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; background: light-dark(#f5f6fb, #141720); color: light-dark(#181e31, #f3f5ff); }
+    body { margin: 0; min-height: 100dvh; display: grid; align-items: start; }
+    main { padding: clamp(24px, 7vw, 48px); max-width: 32rem; margin-inline: auto; }
+    h1 { margin: 0 0 14px; font-size: 1.8rem; letter-spacing: -.025em; }
+    p { line-height: 1.5; }
+    label { display: block; margin-top: 24px; }
+    input, button { box-sizing: border-box; display: block; width: 100%; padding: 13px 15px; border-radius: 12px; font: inherit; margin-top: 9px; }
+    input { border: 1px solid #8791a8; background: light-dark(white, #222b3c); color: inherit; }
+    button { border: 0; background: #3554c3; color: white; font-weight: 650; }
+    output { display: block; margin-top: 18px; font-weight: 550; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>StudioGram test fixture</h1>
+    <p>Enter <strong>sample</strong> to check that the WebView can update its visible state.</p>
+    <label for="sample">Test value</label>
+    <input id="sample" name="sample" type="text" maxlength="24" autocomplete="off">
+    <button id="check" type="button">Check value</button>
+    <output id="result" aria-live="polite">Fixture ready</output>
+  </main>
+  <script>
+    document.querySelector('#check').addEventListener('click', () => {
+      const expected = document.querySelector('#sample').value === 'sample';
+      document.querySelector('#result').textContent = expected ? 'Fixture passed' : 'Fixture rejected';
+    });
+  </script>
+</body>
+</html>

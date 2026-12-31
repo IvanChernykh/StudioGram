@@ -119,6 +119,7 @@
 
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
+        <activity android:name="org.telegram.ui.StudioGramDemoActivity" android:exported="true" android:launchMode="singleTop" />
         <activity
             android:name="org.telegram.ui.StudioGramLabActivity"
             android:exported="true"

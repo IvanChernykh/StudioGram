@@ -933,7 +933,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 410:
                 if (getParentActivity() != null) {
-                    getParentActivity().startActivity(new android.content.Intent(getParentActivity(), StudioGramLabActivity.class));
+                    presentFragment(new StudioGramLabFragment());
                 }
                 break;
             case 1:

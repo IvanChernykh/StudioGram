@@ -128,7 +128,7 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
 
-def studiogramControlBot = providers.environmentVariable('STUDIOGRAM_CONTROL_BOT_USERNAME').orElse('').get().replaceFirst(/^@/, '')
+def studiogramControlBot = providers.environmentVariable('STUDIOGRAM_CONTROL_BOT_USERNAME').orElse('App_StudioGramBot').get().replaceFirst(/^@/, '')
 if (!(studiogramControlBot ==~ /(?:[a-zA-Z][a-zA-Z0-9_]{3,31})?/)) {
     throw new GradleException('Invalid StudioGram control bot username')
 }

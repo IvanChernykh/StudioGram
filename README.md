@@ -4,7 +4,7 @@ StudioGram is an Android Telegram client for developers who build and test bots 
 
 ## What you can do
 
-- Open **Settings → StudioGram Lab** to build, copy, or open a direct Mini App link with an optional launch parameter.
+- Open **StudioGram** next to search in Chats to build, copy, or open a direct Mini App link with an optional launch parameter.
 - Open a bot by username. BotFather shortcuts for `/mybots`, `/newbot`, and `/myapps` prepare a draft in the official BotFather chat for you to review and send.
 - Use the local MCP server to check a connected device, launch an approved test Mini App, verify a visible marker in its WebView, or inspect a test bot's webhook status.
 

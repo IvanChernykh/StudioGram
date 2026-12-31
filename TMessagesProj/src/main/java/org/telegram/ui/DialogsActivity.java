@@ -3139,22 +3139,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
         if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && searchString == null && folderId == 0 && communityId == 0) {
-            var studio = menu.addItem(70042, R.drawable.studiogram_control_mark);
-            studio.setContentDescription(LocaleController.getString(R.string.StudioGramControlBot));
-            studio.setOnClickListener(v -> {
-                var activity = getParentActivity();
-                if (activity == null) return;
-                String username = org.telegram.messenger.BuildConfig.STUDIOGRAM_CONTROL_BOT_USERNAME;
-                if (username.isEmpty()) {
-                    activity.startActivity(new android.content.Intent(activity, StudioGramLabActivity.class));
-                } else {
+            var tools = menu.addItem(70041, R.drawable.msg_folders);
+            tools.setContentDescription(LocaleController.getString(R.string.StudioGramLab));
+            tools.setOnClickListener(v -> presentFragment(new StudioGramLabFragment()));
+            String username = org.telegram.messenger.BuildConfig.STUDIOGRAM_CONTROL_BOT_USERNAME;
+            if (!username.isEmpty()) {
+                var studio = menu.addItem(70042, R.drawable.studiogram_control_mark);
+                studio.setContentDescription(LocaleController.getString(R.string.StudioGramControlBot));
+                studio.setOnClickListener(v -> {
+                    var activity = getParentActivity();
+                    if (activity == null) return;
                     var intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
                             android.net.Uri.parse("https://t.me/" + username + "?start=studio"));
                     intent.setClass(activity, LaunchActivity.class);
                     intent.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     activity.startActivity(intent);
-                }
-            });
+                });
+            }
         }
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {

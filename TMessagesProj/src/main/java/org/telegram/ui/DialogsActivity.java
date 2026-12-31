@@ -3140,12 +3140,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         menu.setTranslationX(-dp(5));
         if (hasStudioGramToolbar()) {
             var tools = menu.addItem(70041, R.drawable.msg_folders);
-            tools.setContentDescription(context.getString(R.string.StudioGramLab));
+            tools.setContentDescription(ApplicationLoader.applicationContext.getString(R.string.StudioGramLab));
             tools.setOnClickListener(v -> presentFragment(new StudioGramLabFragment()));
             String username = org.telegram.messenger.BuildConfig.STUDIOGRAM_CONTROL_BOT_USERNAME;
             if (!username.isEmpty()) {
                 var studio = menu.addItem(70042, R.drawable.studiogram_control_mark);
-                studio.setContentDescription(context.getString(R.string.StudioGramControlBot));
+                studio.setContentDescription(ApplicationLoader.applicationContext.getString(R.string.StudioGramControlBot));
                 studio.setOnClickListener(v -> {
                     var activity = getParentActivity();
                     if (activity == null) return;

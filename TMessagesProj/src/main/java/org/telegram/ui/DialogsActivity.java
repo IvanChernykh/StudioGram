@@ -3138,14 +3138,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
-        if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && searchString == null && folderId == 0 && communityId == 0) {
+        if (hasStudioGramToolbar()) {
             var tools = menu.addItem(70041, R.drawable.msg_folders);
-            tools.setContentDescription(LocaleController.getString(R.string.StudioGramLab));
+            tools.setContentDescription(context.getString(R.string.StudioGramLab));
             tools.setOnClickListener(v -> presentFragment(new StudioGramLabFragment()));
             String username = org.telegram.messenger.BuildConfig.STUDIOGRAM_CONTROL_BOT_USERNAME;
             if (!username.isEmpty()) {
                 var studio = menu.addItem(70042, R.drawable.studiogram_control_mark);
-                studio.setContentDescription(LocaleController.getString(R.string.StudioGramControlBot));
+                studio.setContentDescription(context.getString(R.string.StudioGramControlBot));
                 studio.setOnClickListener(v -> {
                     var activity = getParentActivity();
                     if (activity == null) return;
@@ -14080,7 +14080,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_itemSearchVisibility() {
         final float factor0 = isSupportSearch() ? 1 : 0;
-        final float factor1 = animatorSearchButtonVisible.getFloatValue();
+        final float factor1 = hasStudioGramToolbar()
+            ? (1f - animatorSearchVisible.getFloatValue()) * (1f - Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue()))
+            : animatorSearchButtonVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor0 * factor1 * factor2 * factor3;
@@ -14088,6 +14090,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (dialogStoriesCell != null) {
             dialogStoriesCell.invalidate();
         }
+    }
+
+    private boolean hasStudioGramToolbar() {
+        return !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && searchString == null
+            && folderId == 0 && communityId == 0;
     }
 
     private boolean isSupportSearch() {

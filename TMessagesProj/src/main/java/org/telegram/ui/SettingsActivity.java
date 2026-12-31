@@ -812,7 +812,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(SettingCell.Factory.of(410, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom,
-            R.drawable.settings_devices, getString(R.string.StudioGramLab), getString(R.string.StudioGramLabDescription)));
+            R.drawable.settings_devices, getContext().getString(R.string.StudioGramLab), getContext().getString(R.string.StudioGramLabDescription)));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
